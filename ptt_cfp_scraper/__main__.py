@@ -1,3 +1,4 @@
+import multiprocessing
 from pathlib import Path
 
 import typer
@@ -14,15 +15,38 @@ DEFAULT_DB = Path(__file__).parent.parent / "data" / "cfp.db"
 def scrape(
     pages: str = typer.Option("all", help="Number of index pages to scrape, or 'all'"),
     db: Path = typer.Option(DEFAULT_DB, help="SQLite database path"),
+    workers: int = typer.Option(1, help="Number of parallel workers (splits page range)"),
+    max_page: int = typer.Option(946, help="Highest numbered index page"),
 ):
     """Scrape articles from PTT CFP board."""
-    max_pages = None if pages == "all" else int(pages)
-    store = Store(db)
-    scraper = PttScraper()
-    try:
-        scraper.scrape(store, max_pages=max_pages)
-    finally:
-        scraper.close()
+    if workers > 1:
+        from ptt_cfp_scraper.worker import scrape_worker
+
+        pages_per_worker = max_page // workers
+        processes = []
+        for i in range(workers):
+            from_pg = max_page - i * pages_per_worker
+            to_pg = max_page - (i + 1) * pages_per_worker + 1 if i < workers - 1 else 1
+            label = f"W{i+1}"
+            p = multiprocessing.Process(
+                target=scrape_worker, args=(from_pg, to_pg, db, label)
+            )
+            processes.append(p)
+            p.start()
+            typer.echo(f"Started {label}: pages {from_pg} → {to_pg}")
+
+        for p in processes:
+            p.join()
+
+        typer.echo("\nAll workers finished.")
+    else:
+        max_pages = None if pages == "all" else int(pages)
+        store = Store(db)
+        scraper = PttScraper()
+        try:
+            scraper.scrape(store, max_pages=max_pages)
+        finally:
+            scraper.close()
 
 
 @app.command()
