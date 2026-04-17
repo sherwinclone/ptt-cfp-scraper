@@ -1,6 +1,6 @@
 # PTT CFP 板資產配置研究
 
-爬取 PTT [CFP（財務規劃）板](https://www.ptt.cc/bbs/CFP/index.html) 全部文章，分析台灣鄉民的資產配置策略與趨勢。
+爬取 PTT [理財版（CFP 板）](https://www.ptt.cc/bbs/CFP/index.html)全部文章，分析台灣鄉民的資產配置策略與趨勢。
 
 ## 數據規模
 
